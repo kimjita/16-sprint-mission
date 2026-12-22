@@ -5,6 +5,8 @@ import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.user.UserAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.UserService;
@@ -31,7 +33,7 @@ public class BasicUserService implements UserService {
     public UserDto.Response create(UserDto.Request request, BinaryContentDto.Request profile) {
         log.debug("유저 생성 시작: username={}", request.getUsername());
         if (userRepository.existsByUsernameOrEmail(request.getUsername(), request.getEmail())) {
-            throw new IllegalStateException("중복된 회원명 또는 이메일");
+            throw new UserAlreadyExistsException(Collections.singletonMap("username", request.getUsername()));
         }
         User newUser = userMapper.toEntity(request);
         if (profile != null) {
@@ -48,7 +50,7 @@ public class BasicUserService implements UserService {
     public User find(UUID userId) {
         log.debug("유저 조회 시작: userId={}", userId);
         User findUser = userRepository.findById(userId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));
+                .orElseThrow(() -> new UserNotFoundException(Map.of("userId", userId)));
         log.debug("유저 조회 완료: userId={}", userId);
         return findUser;
     }
@@ -67,13 +69,13 @@ public class BasicUserService implements UserService {
     public UserDto.Response update(UUID id, BinaryContentDto.Request profile, UserDto.Request request) {
         log.debug("유저 업데이트 시작: username={}, userId={}", request.getUsername(), id);
         User user = userRepository.findById(id)
-                .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));
+                .orElseThrow(() -> new UserNotFoundException(Map.of("userId", id)));
 
         if (request.getUsername() != null && userRepository.existsByUsernameAndIdNot(request.getUsername(), id)) {
-            throw new IllegalStateException("중복된 유저명");
+            throw new UserAlreadyExistsException(Map.of("userId", id, "duplicateField", "username"));
         }
         if (request.getEmail() != null && userRepository.existsByEmailAndIdNot(request.getEmail(), id)) {
-            throw new IllegalStateException("중복된 이메일");
+            throw new UserAlreadyExistsException(Map.of("userId", id, "duplicateField", "email"));
         }
 
         user.update(request.getUsername(), request.getEmail(), request.getPassword());
@@ -90,7 +92,7 @@ public class BasicUserService implements UserService {
     public void delete(UUID userId) {
         log.debug("유저 삭제 시작: userId={}", userId);
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));
+                .orElseThrow(() -> new UserNotFoundException(Map.of("userId", userId)));
 
         userRepository.deleteById(userId);
         log.info("유저 삭제 완료: userId={}", userId);
