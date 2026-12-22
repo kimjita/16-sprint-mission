@@ -14,6 +14,7 @@ import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.MessageService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,7 @@ import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BasicMessageService implements MessageService {
@@ -38,6 +40,7 @@ public class BasicMessageService implements MessageService {
     @Override
     @Transactional
     public MessageDto.Response create(MessageDto.Request request, List<BinaryContentDto.Request> attachments) {
+        log.debug("메시지 생성 시작: channelId={}, authorId={}", request.getChannelId(), request.getAuthorId());
         // 채널 조회
         Channel channel = channelRepository.findById(request.getChannelId())
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 채널이 없음"));
@@ -57,6 +60,8 @@ public class BasicMessageService implements MessageService {
 
         Message savedMessage = messageRepository.save(message);
         MessageDto.Response response = messageMapper.toDto(savedMessage);
+        log.info("메시지 생성 완료: messageId={}, channelId={}, authorId={}, attachmentCount={}",
+                savedMessage.getId(), channel.getId(), author.getId(), savedMessage.getAttachments().size());
         return response;
     }
 
@@ -65,16 +70,19 @@ public class BasicMessageService implements MessageService {
     public Message find(UUID messageId) {
         Message message = messageRepository.findById(messageId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 메시지를 찾을 수 없음"));
+        log.debug("메시지 조회 완료: messageId={}", messageId);
         return message;
     }
 
     @Override
     @Transactional
     public MessageDto.Response update(UUID messageId, MessageDto.Request request) {
+        log.debug("메시지 업데이트 시작: messageId={}", messageId);
         Message message = find(messageId);
         message.update(request.getContent());
         Message updatedMessage = messageRepository.saveAndFlush(message); // updatedAt은 flush 시점에 채워지므로 변환 전에 반영
         MessageDto.Response response = messageMapper.toDto(updatedMessage);
+        log.info("메시지 업데이트 완료: messageId={}", messageId);
         return response;
     }
 
@@ -90,13 +98,17 @@ public class BasicMessageService implements MessageService {
         } else {
             messages = messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
         }
+        log.debug("메시지 목록 조회 완료: channelId={}, cursor={}, messageCount={}, hasNext={}",
+                channelId, cursor, messages.getNumberOfElements(), messages.hasNext());
         return messages.map(messageMapper::toDto);
     }
 
     @Override
     @Transactional
     public void delete(UUID messageId) {
+        log.debug("메시지 삭제 시작: messageId={}", messageId);
         messageRepository.delete(find(messageId));
+        log.info("메시지 삭제 완료: messageId={}", messageId);
     }
 
     private BinaryContent saveAttachments(BinaryContentDto.Request content) {

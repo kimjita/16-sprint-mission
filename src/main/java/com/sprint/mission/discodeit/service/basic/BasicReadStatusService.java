@@ -10,6 +10,7 @@ import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.service.ReadStatusService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BasicReadStatusService implements ReadStatusService {
@@ -29,6 +31,7 @@ public class BasicReadStatusService implements ReadStatusService {
     @Override
     @Transactional
     public ReadStatusDto.Response create(ReadStatusDto.Request request) {
+        log.debug("읽음 상태 생성 시작: userId={}, channelId={}", request.getUserId(), request.getChannelId());
         if (request.getUserId() == null || request.getChannelId() == null) {
             throw new IllegalArgumentException("userId와 channelId는 필수임");
         }
@@ -46,6 +49,7 @@ public class BasicReadStatusService implements ReadStatusService {
         readStatus.setChannel(channel);
         readStatus.update(request.getLastReadAt()); // null이면 기본값(생성 시각) 유지
         ReadStatus savedStatus = readStatusRepository.save(readStatus);
+        log.info("읽음 상태 생성 완료: readStatusId={}, userId={}, channelId={}", savedStatus.getId(), user.getId(), channel.getId());
         return readStatusMapper.toDto(savedStatus);
     }
 
@@ -54,6 +58,7 @@ public class BasicReadStatusService implements ReadStatusService {
     public ReadStatus find(UUID statusId) {
         ReadStatus readStatus = readStatusRepository.findById(statusId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 read status가 존재하지 않음"));
+        log.debug("읽음 상태 조회 완료: readStatusId={}", statusId);
         return readStatus;
     }
 
@@ -64,6 +69,7 @@ public class BasicReadStatusService implements ReadStatusService {
             throw new NoSuchElementException("해당 id의 유저는 존재하지 않음");
         }
         List<ReadStatus> readStatuses = readStatusRepository.findAllByUserId(userId);
+        log.debug("유저별 읽음 상태 조회 완료: userId={}, readStatusCount={}", userId, readStatuses.size());
         return readStatusMapper.toDtoList(readStatuses);
     }
 
@@ -81,16 +87,19 @@ public class BasicReadStatusService implements ReadStatusService {
         }
         readStatus.update(request.getNewLastReadAt());
         ReadStatus updatedStatus = readStatusRepository.save(readStatus);
+        log.debug("읽음 상태 업데이트 완료: readStatusId={}", readStatusId); // 채널을 읽을 때마다 호출되므로 INFO로 남기지 않음
         return readStatusMapper.toDto(updatedStatus);
     }
 
     @Override
     @Transactional
     public void delete(UUID statusId) {
+        log.debug("읽음 상태 삭제 시작: readStatusId={}", statusId);
         if (!readStatusRepository.existsById(statusId)) {
             throw new NoSuchElementException("해당 id의 read status는 존재하지 않음");
         }
 
         readStatusRepository.deleteById(statusId);
+        log.info("읽음 상태 삭제 완료: readStatusId={}", statusId);
     }
 }

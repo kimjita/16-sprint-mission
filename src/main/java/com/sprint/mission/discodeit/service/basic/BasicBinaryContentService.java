@@ -7,6 +7,7 @@ import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.service.BinaryContentService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,6 +19,7 @@ import java.util.stream.Collectors;
 import java.util.NoSuchElementException;
 import java.util.UUID;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class BasicBinaryContentService implements BinaryContentService {
@@ -28,9 +30,11 @@ public class BasicBinaryContentService implements BinaryContentService {
     @Override
     @Transactional
     public BinaryContent create(BinaryContentDto.Request request) {
+        log.debug("파일 생성 시작: size={}, contentType={}", request.getSize(), request.getContentType());
         BinaryContent binaryContent = binaryContentRepository.save(
                 new BinaryContent(request.getFilename(), request.getSize(), request.getContentType()));
         binaryContentStorage.put(binaryContent.getId(), request.getBytes());
+        log.info("파일 생성 완료: contentId={}, size={}", binaryContent.getId(), binaryContent.getSize());
         return binaryContent;
     }
 
@@ -39,6 +43,7 @@ public class BasicBinaryContentService implements BinaryContentService {
     public BinaryContentDto.Response find(UUID contentId) {
         BinaryContent binaryContent = binaryContentRepository.findById(contentId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 content가 없습니다."));
+        log.debug("파일 조회 완료: contentId={}", contentId);
         return binaryContentMapper.toDto(binaryContent);
     }
 
@@ -52,15 +57,18 @@ public class BasicBinaryContentService implements BinaryContentService {
                 .map(id -> Optional.ofNullable(found.get(id))
                         .orElseThrow(() -> new NoSuchElementException("해당 id의 content가 없습니다.")))
                 .toList();
+        log.debug("파일 목록 조회 완료: contentCount={}", binaryContents.size());
         return binaryContentMapper.toDtoList(binaryContents);
     }
 
     @Override
     @Transactional
     public void delete(UUID contentId) {
+        log.debug("파일 삭제 시작: contentId={}", contentId);
         if (!binaryContentRepository.existsById(contentId)) {
             throw new NoSuchElementException("해당 id의 content가 없습니다.");
         }
         binaryContentRepository.deleteById(contentId);
+        log.info("파일 삭제 완료: contentId={}", contentId);
     }
 }
