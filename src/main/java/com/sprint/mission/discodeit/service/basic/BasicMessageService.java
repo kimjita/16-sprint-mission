@@ -6,6 +6,9 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.message.MessageNotFoundException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
@@ -22,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.UUID;
@@ -43,9 +47,9 @@ public class BasicMessageService implements MessageService {
         log.debug("메시지 생성 시작: channelId={}, authorId={}", request.getChannelId(), request.getAuthorId());
         // 채널 조회
         Channel channel = channelRepository.findById(request.getChannelId())
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 채널이 없음"));
+                .orElseThrow(() -> new ChannelNotFoundException(Map.of("channelId", request.getChannelId())));
         User author = userRepository.findById(request.getAuthorId())
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 유저가 없음"));
+                .orElseThrow(() -> new UserNotFoundException(Map.of("userId", request.getAuthorId())));
 
         Message message = new Message();
         message.setContent(request.getContent());
@@ -69,7 +73,7 @@ public class BasicMessageService implements MessageService {
     @Transactional(readOnly = true)
     public Message find(UUID messageId) {
         Message message = messageRepository.findById(messageId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 메시지를 찾을 수 없음"));
+                .orElseThrow(() -> new MessageNotFoundException(Map.of("messageId", messageId)));
         log.debug("메시지 조회 완료: messageId={}", messageId);
         return message;
     }
@@ -90,7 +94,7 @@ public class BasicMessageService implements MessageService {
     @Transactional(readOnly = true)
     public Slice<MessageDto.Response> findMessagesByCursor(UUID channelId, Instant cursor, Pageable pageable) {
         if (!channelRepository.existsById(channelId)) {
-            throw new NoSuchElementException("해당 id의 채널이 없음");
+            throw new ChannelNotFoundException(Map.of("channelId", channelId));
         }
         Slice<Message> messages;
         if (cursor == null) {
