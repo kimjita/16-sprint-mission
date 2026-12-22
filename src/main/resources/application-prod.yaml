@@ -12,3 +12,7 @@ spring:
     hibernate:
       ddl-auto: validate # 운영 테이블은 변경하지 않고 엔티티와 일치하는지만 검사한다.
 
+
+logging:
+  level:
+    com.sprint.mission.discodeit: INFO

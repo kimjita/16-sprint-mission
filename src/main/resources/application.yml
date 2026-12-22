@@ -17,6 +17,10 @@ spring:
       max-file-size: 10MB
       max-request-size: 50MB
 
+logging:
+  level:
+    root: INFO
+
 discodeit:
   repository:
     type: file #jcf | file
