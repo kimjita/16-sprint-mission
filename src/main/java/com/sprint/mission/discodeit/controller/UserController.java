@@ -97,13 +97,13 @@ public class UserController {
     @ApiResponse(responseCode = "404", description = "해당 사용자가 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @DeleteMapping("/{userId}")
-    public ResponseEntity deleteUser(@PathVariable UUID userId) {
+    public ResponseEntity<Void> deleteUser(@PathVariable UUID userId) {
         userService.delete(userId);
         return ResponseEntity.status(HttpStatus.NO_CONTENT).build();
     }
 
     private BinaryContentDto.Request getProfile(MultipartFile profile) throws IOException {
-        if (profile != null) {
+        if (profile != null && !profile.isEmpty()) {
             return new BinaryContentDto.Request(profile.getOriginalFilename(), profile.getContentType(),
                     profile.getBytes(), profile.getSize());
         } else {

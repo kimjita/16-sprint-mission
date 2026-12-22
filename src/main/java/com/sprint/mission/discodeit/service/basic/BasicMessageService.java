@@ -64,15 +64,6 @@ public class BasicMessageService implements MessageService {
     }
 
     @Override
-    @Transactional(readOnly = true)
-    public List<Message> findAllByChannelId(UUID channelId) {
-        if (!channelRepository.existsById(channelId)) {
-            throw new NoSuchElementException("해당 id의 채널이 없음");
-        }
-        return messageRepository.findAllByChannelIdOrderByCreatedAtAsc(channelId);
-    }
-
-    @Override
     @Transactional
     public Message update(UUID messageId, MessageDto.Request request) {
         Message message = find(messageId);

@@ -13,7 +13,6 @@ import java.util.UUID;
 public interface MessageService {
     Message create(MessageDto.Request request, List<BinaryContentDto.Request> attachments);
     Message find(UUID messageId);
-    List<Message> findAllByChannelId(UUID channelId);
     Message update(UUID messageId, MessageDto.Request request);
     Slice<Message> findMessagesByCursor(UUID channelId, Instant cursor, Pageable pageable);
     void delete(UUID messageId);
