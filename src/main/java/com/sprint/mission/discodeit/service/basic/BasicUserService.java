@@ -5,6 +5,7 @@ import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.mapper.UserMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.storage.BinaryContentStorage;
@@ -20,36 +21,41 @@ public class BasicUserService implements UserService {
     private final UserRepository userRepository;
     private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentStorage binaryContentStorage;
+    private final UserMapper userMapper;
 
     @Override
     @Transactional
-    public User create(User newUser, BinaryContentDto.Request profile) {
-        if (userRepository.existsByUsernameOrEmail(newUser.getUsername(), newUser.getEmail())) {
+    public UserDto.Response create(UserDto.Request request, BinaryContentDto.Request profile) {
+        if (userRepository.existsByUsernameOrEmail(request.getUsername(), request.getEmail())) {
             throw new IllegalStateException("중복된 회원명 또는 이메일");
         }
+        User newUser = userMapper.toEntity(request);
         if (profile != null) {
             newUser.setProfile(saveProfile(profile));
         }
         new UserStatus().addUser(newUser); // 유저 저장 시 cascade로 함께 저장됨
-        return userRepository.save(newUser);
+        User savedUser = userRepository.save(newUser);
+        return userMapper.toDto(savedUser);
     }
 
     @Override
     @Transactional(readOnly = true)
     public User find(UUID userId) {
-        return userRepository.findById(userId)
+        User findUser = userRepository.findById(userId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));
+        return findUser;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<User> findAll() {
-        return userRepository.findAll();
+    public List<UserDto.Response> findAll() {
+        List<User> userList = userRepository.findAll();
+        return userMapper.toDtoList(userList);
     }
 
     @Override
     @Transactional
-    public User update(UUID id, BinaryContentDto.Request profile, UserDto.Request request) {
+    public UserDto.Response update(UUID id, BinaryContentDto.Request profile, UserDto.Request request) {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 유저를 찾을 수 없음"));
 
@@ -64,7 +70,8 @@ public class BasicUserService implements UserService {
         if (profile != null) {
             user.setProfile(saveProfile(profile));
         }
-        return userRepository.save(user);
+        User updatedUser = userRepository.save(user);
+        return userMapper.toDto(updatedUser);
     }
 
     @Override

@@ -4,6 +4,7 @@ import com.sprint.mission.discodeit.dto.ReadStatusDto;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.ReadStatus;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.mapper.ReadStatusMapper;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.ReadStatusRepository;
 import com.sprint.mission.discodeit.repository.UserRepository;
@@ -23,10 +24,11 @@ public class BasicReadStatusService implements ReadStatusService {
     private final ReadStatusRepository readStatusRepository;
     private final UserRepository userRepository;
     private final ChannelRepository channelRepository;
+    private final ReadStatusMapper readStatusMapper;
 
     @Override
     @Transactional
-    public ReadStatus create(ReadStatusDto.Request request) {
+    public ReadStatusDto.Response create(ReadStatusDto.Request request) {
         if (request.getUserId() == null || request.getChannelId() == null) {
             throw new IllegalArgumentException("userId와 channelId는 필수임");
         }
@@ -43,28 +45,31 @@ public class BasicReadStatusService implements ReadStatusService {
         readStatus.setUser(user);
         readStatus.setChannel(channel);
         readStatus.update(request.getLastReadAt()); // null이면 기본값(생성 시각) 유지
-        return readStatusRepository.save(readStatus);
+        ReadStatus savedStatus = readStatusRepository.save(readStatus);
+        return readStatusMapper.toDto(savedStatus);
     }
 
     @Override
     @Transactional(readOnly = true)
     public ReadStatus find(UUID statusId) {
-        return readStatusRepository.findById(statusId)
+        ReadStatus readStatus = readStatusRepository.findById(statusId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id를 가진 read status가 존재하지 않음"));
+        return readStatus;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public List<ReadStatus> findAllByUserId(UUID userId) {
+    public List<ReadStatusDto.Response> findAllByUserId(UUID userId) {
         if (!userRepository.existsById(userId)) {
             throw new NoSuchElementException("해당 id의 유저는 존재하지 않음");
         }
-        return readStatusRepository.findAllByUserId(userId);
+        List<ReadStatus> readStatuses = readStatusRepository.findAllByUserId(userId);
+        return readStatusMapper.toDtoList(readStatuses);
     }
 
     @Override
     @Transactional
-    public ReadStatus update(UUID readStatusId, ReadStatusDto.UpdateReq request) {
+    public ReadStatusDto.Response update(UUID readStatusId, ReadStatusDto.UpdateReq request) {
         if (request.getNewLastReadAt() == null) {
             throw new IllegalArgumentException("요청에 부적절한 인자가 들어옴");
         }
@@ -75,7 +80,8 @@ public class BasicReadStatusService implements ReadStatusService {
             throw new IllegalArgumentException("최근 읽은 시간이 현재보다 이후일 수 없음");
         }
         readStatus.update(request.getNewLastReadAt());
-        return readStatusRepository.save(readStatus);
+        ReadStatus updatedStatus = readStatusRepository.save(readStatus);
+        return readStatusMapper.toDto(updatedStatus);
     }
 
     @Override

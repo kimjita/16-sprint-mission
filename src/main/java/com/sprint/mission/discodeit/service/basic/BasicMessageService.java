@@ -6,6 +6,7 @@ import com.sprint.mission.discodeit.entity.BinaryContent;
 import com.sprint.mission.discodeit.entity.Channel;
 import com.sprint.mission.discodeit.entity.Message;
 import com.sprint.mission.discodeit.entity.User;
+import com.sprint.mission.discodeit.mapper.MessageMapper;
 import com.sprint.mission.discodeit.repository.BinaryContentRepository;
 import com.sprint.mission.discodeit.repository.ChannelRepository;
 import com.sprint.mission.discodeit.repository.MessageRepository;
@@ -32,10 +33,11 @@ public class BasicMessageService implements MessageService {
     private final UserRepository userRepository;
     private final BinaryContentRepository binaryContentRepository;
     private final BinaryContentStorage binaryContentStorage;
+    private final MessageMapper messageMapper;
 
     @Override
     @Transactional
-    public Message create(MessageDto.Request request, List<BinaryContentDto.Request> attachments) {
+    public MessageDto.Response create(MessageDto.Request request, List<BinaryContentDto.Request> attachments) {
         // 채널 조회
         Channel channel = channelRepository.findById(request.getChannelId())
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 채널이 없음"));
@@ -53,35 +55,42 @@ public class BasicMessageService implements MessageService {
                 .map(this::saveAttachments)
                 .forEach(message.getAttachments()::add);
 
-        return messageRepository.save(message);
+        Message savedMessage = messageRepository.save(message);
+        MessageDto.Response response = messageMapper.toDto(savedMessage);
+        return response;
     }
 
     @Override
     @Transactional(readOnly = true)
     public Message find(UUID messageId) {
-        return messageRepository.findById(messageId)
+        Message message = messageRepository.findById(messageId)
                 .orElseThrow(() -> new NoSuchElementException("해당 id의 메시지를 찾을 수 없음"));
+        return message;
     }
 
     @Override
     @Transactional
-    public Message update(UUID messageId, MessageDto.Request request) {
+    public MessageDto.Response update(UUID messageId, MessageDto.Request request) {
         Message message = find(messageId);
         message.update(request.getContent());
-        return messageRepository.save(message);
+        Message updatedMessage = messageRepository.saveAndFlush(message); // updatedAt은 flush 시점에 채워지므로 변환 전에 반영
+        MessageDto.Response response = messageMapper.toDto(updatedMessage);
+        return response;
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Slice<Message> findMessagesByCursor(UUID channelId, Instant cursor, Pageable pageable) {
+    public Slice<MessageDto.Response> findMessagesByCursor(UUID channelId, Instant cursor, Pageable pageable) {
         if (!channelRepository.existsById(channelId)) {
             throw new NoSuchElementException("해당 id의 채널이 없음");
         }
+        Slice<Message> messages;
         if (cursor == null) {
-            return messageRepository.findAllByChannelIdOrderByCreatedAtDesc(channelId, pageable);
+            messages = messageRepository.findAllByChannelIdOrderByCreatedAtDesc(channelId, pageable);
         } else {
-            return messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
+            messages = messageRepository.findAllByChannelIdAndCreatedAtLessThanOrderByCreatedAtDesc(channelId, cursor, pageable);
         }
+        return messages.map(messageMapper::toDto);
     }
 
     @Override
@@ -89,8 +98,6 @@ public class BasicMessageService implements MessageService {
     public void delete(UUID messageId) {
         messageRepository.delete(find(messageId));
     }
-
-
 
     private BinaryContent saveAttachments(BinaryContentDto.Request content) {
         BinaryContent saved = binaryContentRepository

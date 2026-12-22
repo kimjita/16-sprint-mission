@@ -4,10 +4,6 @@ import com.sprint.mission.discodeit.dto.BinaryContentDto;
 import com.sprint.mission.discodeit.dto.ErrorResponse;
 import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
-import com.sprint.mission.discodeit.entity.User;
-import com.sprint.mission.discodeit.entity.UserStatus;
-import com.sprint.mission.discodeit.mapper.UserMapper;
-import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -34,8 +30,6 @@ import java.util.UUID;
 public class UserController {
     private final UserService userService;
     private final UserStatusService userStatusService;
-    private final UserMapper userMapper;
-    private final UserStatusMapper userStatusMapper;
 
     @Operation(summary = "사용자 생성", description = "사용자를 생성합니다. 프로필 이미지는 선택입니다.")
     // JSON 파트의 Content-Type을 명시해야 Swagger UI에서 보낸 요청이 415로 거절되지 않는다
@@ -48,8 +42,7 @@ public class UserController {
     public ResponseEntity<UserDto.Response> postUser(@RequestPart("userCreateRequest") UserDto.Request request,
                                                  @RequestPart(value = "profile", required = false) MultipartFile profile) throws IOException {
 
-        User user = userService.create(userMapper.toEntity(request), getProfile(profile));
-        UserDto.Response response = userMapper.toDto(user);
+        UserDto.Response response = userService.create(request, getProfile(profile));
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
@@ -57,8 +50,7 @@ public class UserController {
     @ApiResponse(responseCode = "200", description = "조회 성공")
     @GetMapping
     public ResponseEntity<List<UserDto.Response>> getUsers() {
-        List<User> users = userService.findAll();
-        return ResponseEntity.status(HttpStatus.OK).body(userMapper.toDtoList(users));
+        return ResponseEntity.status(HttpStatus.OK).body(userService.findAll());
     }
 
     @Operation(summary = "사용자 수정", description = "사용자 정보를 수정합니다. 프로필 이미지를 보내면 교체됩니다.")
@@ -73,8 +65,7 @@ public class UserController {
     public ResponseEntity<UserDto.Response> updateUser(@RequestPart("userUpdateRequest") UserDto.Request request,
                                                            @RequestPart(value = "profile", required = false) MultipartFile profile,
                                                            @PathVariable UUID userId) throws IOException {
-        User user = userService.update(userId, getProfile(profile), request);
-        UserDto.Response response = userMapper.toDto(user);
+        UserDto.Response response = userService.update(userId, getProfile(profile), request);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }
 
@@ -87,8 +78,7 @@ public class UserController {
     @PatchMapping("/{userId}/userStatus")
     public ResponseEntity<UserStatusDto.Response> updateUserOnlineStatus(@RequestBody UserDto.UpdateReq request,
                                                                @PathVariable UUID userId) {
-        UserStatus userStatus = userStatusService.updateByUserId(userId, request.getNewLastActiveAt());
-        UserStatusDto.Response response = userStatusMapper.toDto(userStatus);
+        UserStatusDto.Response response = userStatusService.updateByUserId(userId, request.getNewLastActiveAt());
         return ResponseEntity.ok(response);
     }
 
