@@ -2,6 +2,9 @@ package com.sprint.mission.discodeit.service.basic;
 
 import com.sprint.mission.discodeit.dto.ChannelDto;
 import com.sprint.mission.discodeit.entity.*;
+import com.sprint.mission.discodeit.exception.channel.ChannelNotFoundException;
+import com.sprint.mission.discodeit.exception.channel.PrivateChannelUpdateException;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
 import com.sprint.mission.discodeit.mapper.ChannelMapper;
 import com.sprint.mission.discodeit.repository.*;
 import com.sprint.mission.discodeit.service.ChannelService;
@@ -49,7 +52,9 @@ public class BasicChannelService implements ChannelService {
         List<UUID> userIds = participantIds.stream().distinct().toList();
         List<User> users = userRepository.findAllById(userIds);
         if (users.size() != userIds.size()) {
-            throw new NoSuchElementException("존재하지 않는 유저가 포함되어 있습니다.");
+            List<UUID> foundIds = users.stream().map(User::getId).toList();
+            List<UUID> missingIds = userIds.stream().filter(id -> !foundIds.contains(id)).toList();
+            throw new UserNotFoundException(Map.of("userIds", missingIds));
         }
 
         Channel channel = new Channel();
@@ -71,7 +76,7 @@ public class BasicChannelService implements ChannelService {
     @Transactional(readOnly = true)
     public Channel find(UUID channelId) {
         Channel channel = channelRepository.findById(channelId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 채널은 존재하지 않음"));
+                .orElseThrow(() -> new ChannelNotFoundException(Map.of("channelId", channelId)));
         log.debug("채널 조회 완료: channelId={}", channelId);
         return channel;
     }
@@ -80,7 +85,7 @@ public class BasicChannelService implements ChannelService {
     @Transactional(readOnly = true)
     public List<ChannelDto.Response> findAllByUserId(UUID userId) {
         if (!userRepository.existsById(userId)) {
-            throw new NoSuchElementException("해당 id의 회원이 없음");
+            throw new UserNotFoundException(Map.of("userId", userId));
         }
         List<ChannelDto.Response> channels = toDtos(channelRepository.findAllByUserId(userId));
         log.debug("유저별 채널 조회 완료: userId={}, channelCount={}", userId, channels.size());
@@ -94,7 +99,7 @@ public class BasicChannelService implements ChannelService {
         Channel channel = find(channelId);
 
         if (channel.getType() == ChannelType.PRIVATE) {
-            throw new IllegalStateException("PRIVATE 채널은 수정할 수 없음");
+            throw new PrivateChannelUpdateException(Map.of("channelId", channelId));
         }
 
         channel.update(request.getName(), request.getDescription());
