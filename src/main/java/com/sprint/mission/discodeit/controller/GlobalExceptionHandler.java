@@ -9,10 +9,13 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -45,6 +48,22 @@ public class GlobalExceptionHandler {
         log.warn("잘못된 요청: method={}, uri={}, details={}", request.getMethod(), request.getRequestURI(), details);
 
         return error(ErrorCode.INVALID_REQUEST, details, e);
+    }
+
+    @ExceptionHandler({
+            HttpMessageNotReadableException.class,
+            MethodArgumentTypeMismatchException.class,
+            MissingServletRequestParameterException.class
+    })
+    public ResponseEntity<ErrorResponse> handleBadRequest(
+            Exception e, HttpServletRequest request) {
+
+        log.warn("잘못된 요청: method={}, uri={}, type={}",
+                request.getMethod(),
+                request.getRequestURI(),
+                e.getClass().getSimpleName());
+
+        return error(ErrorCode.INVALID_REQUEST, e);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
