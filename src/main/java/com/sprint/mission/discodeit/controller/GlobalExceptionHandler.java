@@ -23,8 +23,13 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(DiscodeitException.class)
     public ResponseEntity<ErrorResponse> handleCustom(DiscodeitException e, HttpServletRequest request) {
-        log.warn("비즈니스 예외: method={}, uri={}, code={}, details={}", request.getMethod(),
-                request.getRequestURI(), e.getErrorCode(), e.getDetails());
+        if (e.getErrorCode().getStatus().is5xxServerError()) {
+            log.error("서버 예외: method={}, uri={}, code={}, details={}", request.getMethod(),
+                    request.getRequestURI(), e.getErrorCode(), e.getDetails(), e);
+        } else {
+            log.warn("비즈니스 예외: method={}, uri={}, code={}, details={}", request.getMethod(),
+                    request.getRequestURI(), e.getErrorCode(), e.getDetails());
+        }
         return error(e.getErrorCode(), e.getDetails(), e);
     }
 

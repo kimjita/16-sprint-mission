@@ -1,6 +1,10 @@
 package com.sprint.mission.discodeit.storage;
 
 import com.sprint.mission.discodeit.dto.BinaryContentDto;
+import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentNotFoundException;
+import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentStorageException;
+
 import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -19,7 +23,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.NoSuchElementException;
+import java.util.Map;
 import java.util.UUID;
 
 @Component
@@ -44,12 +48,12 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     public UUID put(UUID binaryContentId, byte[] bytes) {
         Path path = resolvePath(binaryContentId);
         if (Files.exists(path)) {
-            throw new IllegalStateException("해당 id의 파일이 이미 존재함");
+            throw new BinaryContentAlreadyExistsException(Map.of("contentId", binaryContentId));
         }
         try {
             Files.write(path, bytes);
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw new BinaryContentStorageException(Map.of("contentId", binaryContentId), e);
         }
         return binaryContentId;
     }
@@ -58,12 +62,12 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
     public InputStream get(UUID binaryContentId) {
         Path path = resolvePath(binaryContentId);
         if (Files.notExists(path)) {
-            throw new NoSuchElementException("해당 id의 파일이 없음");
+            throw new BinaryContentNotFoundException(Map.of("contentId", binaryContentId));
         }
         try {
             return Files.newInputStream(path);
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            throw new BinaryContentStorageException(Map.of("contentId", binaryContentId), e);
         }
     }
 
