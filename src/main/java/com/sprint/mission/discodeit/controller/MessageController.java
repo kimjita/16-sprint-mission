@@ -5,6 +5,8 @@ import com.sprint.mission.discodeit.dto.ErrorResponse;
 import com.sprint.mission.discodeit.dto.MessageDto;
 import com.sprint.mission.discodeit.dto.response.PageResponse;
 import com.sprint.mission.discodeit.service.MessageService;
+import com.sprint.mission.discodeit.validation.ContentValidator;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Encoding;
@@ -34,7 +36,7 @@ import java.util.UUID;
 @RequestMapping("/api/messages")
 public class MessageController {
     private final MessageService messageService;
-
+    private final ContentValidator validator;
 
     @Operation(summary = "메시지 생성", description = "채널에 메시지를 보냅니다. 첨부파일은 선택이며 여러 개 보낼 수 있습니다.")
     // JSON 파트의 Content-Type을 명시해야 Swagger UI에서 보낸 요청이 415로 거절되지 않는다.
@@ -49,8 +51,7 @@ public class MessageController {
         List<BinaryContentDto.Request> attachments = new ArrayList<>();
         if (files != null) {
             for (MultipartFile file : files) {
-                attachments.add(new BinaryContentDto.Request(file.getOriginalFilename(),
-                        file.getContentType(), file.getBytes(), file.getSize()));
+                attachments.add(validator.validate(file));
             }
         }
         MessageDto.Response response = messageService.create(request, attachments);

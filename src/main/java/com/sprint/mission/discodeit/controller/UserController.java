@@ -6,6 +6,8 @@ import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.service.UserService;
 import com.sprint.mission.discodeit.service.UserStatusService;
+import com.sprint.mission.discodeit.validation.ContentValidator;
+
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Encoding;
@@ -31,6 +33,7 @@ import java.util.UUID;
 public class UserController {
     private final UserService userService;
     private final UserStatusService userStatusService;
+    private final ContentValidator validator;
 
     @Operation(summary = "사용자 생성", description = "사용자를 생성합니다. 프로필 이미지는 선택입니다.")
     // JSON 파트의 Content-Type을 명시해야 Swagger UI에서 보낸 요청이 415로 거절되지 않는다
@@ -95,8 +98,7 @@ public class UserController {
 
     private BinaryContentDto.Request getProfile(MultipartFile profile) throws IOException {
         if (profile != null && !profile.isEmpty()) {
-            return new BinaryContentDto.Request(profile.getOriginalFilename(), profile.getContentType(),
-                    profile.getBytes(), profile.getSize());
+            return validator.validate(profile);
         } else {
             return null;
         }
