@@ -1,5 +1,6 @@
 package com.sprint.mission.discodeit.controller;
 
+import com.sprint.mission.discodeit.exception.GlobalExceptionHandler;
 import com.sprint.mission.discodeit.service.ChannelService;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.MediaType;
