@@ -72,7 +72,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         }
         try {
             InputStream inputStream = Files.newInputStream(path);
-            log.info("파일 조회 완료: contentId={}", binaryContentId);
+            log.debug("파일 스트림 열기 완료: contentId={}", binaryContentId);
             return inputStream;
         } catch (IOException e) {
             throw new BinaryContentStorageException(Map.of("contentId", binaryContentId), e);
@@ -93,7 +93,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         if (binaryContent.getSize() != null) {
             response.contentLength(binaryContent.getSize());
         }
-        log.info("파일 다운로드 완료: contentId={}", binaryContent.getId());
+        log.info("파일 다운로드 응답 준비 완료: contentId={}", binaryContent.getId());
         return response.body(resource);
     }
 
