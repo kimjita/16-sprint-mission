@@ -25,6 +25,15 @@ logging:
 springdoc:
   use-fqn: true
 
+management:
+  endpoint:
+    health:
+      show-details: always
+  endpoints:
+    web:
+      exposure:
+        include: health, metrics, info, loggers
+
 discodeit:
   repository:
     type: file #jcf | file
