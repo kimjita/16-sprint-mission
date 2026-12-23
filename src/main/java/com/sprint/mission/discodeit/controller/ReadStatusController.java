@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -30,7 +31,7 @@ public class ReadStatusController {
     @ApiResponse(responseCode = "404", description = "해당 사용자 또는 채널이 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping
-    public ResponseEntity<ReadStatusDto.Response> createReadStatus(@RequestBody ReadStatusDto.Request request) {
+    public ResponseEntity<ReadStatusDto.Response> createReadStatus(@RequestBody @Valid ReadStatusDto.Request request) {
         ReadStatusDto.Response response = readStatusService.create(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
@@ -42,7 +43,7 @@ public class ReadStatusController {
     @ApiResponse(responseCode = "404", description = "해당 읽음 상태가 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{readStatusId}")
-    public ResponseEntity<ReadStatusDto.Response> updateReadStatus(@RequestBody ReadStatusDto.UpdateReq request,
+    public ResponseEntity<ReadStatusDto.Response> updateReadStatus(@RequestBody @Valid ReadStatusDto.UpdateReq request,
                                                                @PathVariable UUID readStatusId) {
         ReadStatusDto.Response response = readStatusService.update(readStatusId, request);
         return ResponseEntity.status(HttpStatus.OK).body(response);

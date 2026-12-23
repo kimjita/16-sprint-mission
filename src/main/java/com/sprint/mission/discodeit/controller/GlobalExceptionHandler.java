@@ -9,13 +9,15 @@ import lombok.extern.slf4j.Slf4j;
 
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.FieldError;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.Map;
-import java.util.NoSuchElementException;
+import java.util.stream.Collectors;
 
 @RestControllerAdvice
 @Slf4j
@@ -33,18 +35,16 @@ public class GlobalExceptionHandler {
         return error(e.getErrorCode(), e.getDetails(), e);
     }
 
-    @ExceptionHandler(NoSuchElementException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(
-            NoSuchElementException e, HttpServletRequest request) {
-        log.warn("리소스를 찾을 수 없음: method={}, uri={}, reason={}", request.getMethod(), request.getRequestURI(), e.getMessage());
-        return error(ErrorCode.RESOURCE_NOT_FOUND, e);
-    }
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e, HttpServletRequest request) {
+        // e.getMessage()에는 거절된 입력값(비밀번호 등)이 들어 있어 필드 이름과 검증 메시지만 남김
+        // 한 필드가 여러 검증에 걸리면 메시지를 이어 붙임
+        Map<String, Object> details = e.getFieldErrors().stream()
+                .collect(Collectors.toMap(FieldError::getField, FieldError::getDefaultMessage,
+                        (first, second) -> first + ", " + second));
+        log.warn("잘못된 요청: method={}, uri={}, details={}", request.getMethod(), request.getRequestURI(), details);
 
-    @ExceptionHandler(IllegalArgumentException.class)
-    public ResponseEntity<ErrorResponse> handleBadRequest(
-            IllegalArgumentException e, HttpServletRequest request) {
-        log.warn("잘못된 요청: method={}, uri={}, reason={}", request.getMethod(), request.getRequestURI(), e.getMessage());
-        return error(ErrorCode.INVALID_REQUEST, e);
+        return error(ErrorCode.INVALID_REQUEST, details, e);
     }
 
     @ExceptionHandler(DataIntegrityViolationException.class)
@@ -52,13 +52,6 @@ public class GlobalExceptionHandler {
             DataIntegrityViolationException e, HttpServletRequest request
     ) {
         log.warn("DB 제약 조건 위반: method={}, uri={}", request.getMethod(), request.getRequestURI());
-        return error(ErrorCode.DATA_CONFLICT, e);
-    }
-
-    @ExceptionHandler(IllegalStateException.class)
-    public ResponseEntity<ErrorResponse> handleConflict(
-            IllegalStateException e, HttpServletRequest request) {
-        log.warn("요청 충돌: method={}, uri={}, reason={}", request.getMethod(), request.getRequestURI(), e.getMessage());
         return error(ErrorCode.DATA_CONFLICT, e);
     }
 

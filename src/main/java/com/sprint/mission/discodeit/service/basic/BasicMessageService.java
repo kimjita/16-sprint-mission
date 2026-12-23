@@ -42,7 +42,7 @@ public class BasicMessageService implements MessageService {
 
     @Override
     @Transactional
-    public MessageDto.Response create(MessageDto.Request request, List<BinaryContentDto.Request> attachments) {
+    public MessageDto.Response create(MessageDto.CreateRequest request, List<BinaryContentDto.Request> attachments) {
         log.debug("메시지 생성 시작: channelId={}, authorId={}", request.getChannelId(), request.getAuthorId());
         // 채널 조회
         Channel channel = channelRepository.findById(request.getChannelId())
@@ -79,10 +79,10 @@ public class BasicMessageService implements MessageService {
 
     @Override
     @Transactional
-    public MessageDto.Response update(UUID messageId, MessageDto.Request request) {
+    public MessageDto.Response update(UUID messageId, MessageDto.UpdateRequest request) {
         log.debug("메시지 업데이트 시작: messageId={}", messageId);
         Message message = find(messageId);
-        message.update(request.getContent());
+        message.update(request.getNewContent());
         Message updatedMessage = messageRepository.saveAndFlush(message); // updatedAt은 flush 시점에 채워지므로 변환 전에 반영
         MessageDto.Response response = messageMapper.toDto(updatedMessage);
         log.info("메시지 업데이트 완료: messageId={}", messageId);

@@ -30,7 +30,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional
-    public ChannelDto.Response createPublicChannel(ChannelDto.Request request) {
+    public ChannelDto.Response createPublicChannel(ChannelDto.PublicCreateRequest request) {
         log.debug("Public 채널 생성 시작: channelName={}", request.getName());
         Channel channel = channelMapper.toEntity(request);
         channel.setType(ChannelType.PUBLIC);
@@ -42,11 +42,6 @@ public class BasicChannelService implements ChannelService {
     @Override
     @Transactional
     public ChannelDto.Response createPrivateChannel(List<UUID> participantIds) {
-        if (participantIds == null || participantIds.isEmpty()
-                || participantIds.stream().anyMatch(Objects::isNull)) {
-            throw new IllegalArgumentException("유효한 참여자가 필요합니다.");
-        }
-
         log.debug("Private 채널 생성 시작: participantCount={}", participantIds.size());
         // 중복된 참여자는 한 번만 등록
         List<UUID> userIds = participantIds.stream().distinct().toList();
@@ -94,7 +89,7 @@ public class BasicChannelService implements ChannelService {
 
     @Override
     @Transactional
-    public ChannelDto.Response update(UUID channelId, ChannelDto.Request request) {
+    public ChannelDto.Response update(UUID channelId, ChannelDto.UpdateRequest request) {
         log.debug("채널 업데이트 시작: channelId={}", channelId);
         Channel channel = find(channelId);
 
@@ -102,7 +97,7 @@ public class BasicChannelService implements ChannelService {
             throw new PrivateChannelUpdateException(Map.of("channelId", channelId));
         }
 
-        channel.update(request.getName(), request.getDescription());
+        channel.update(request.getNewName(), request.getNewDescription());
         ChannelDto.Response dto = toDto(channelRepository.save(channel));
         log.info("채널 업데이트 완료: channelId={}", channelId);
         return dto;

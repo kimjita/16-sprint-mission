@@ -8,6 +8,7 @@ import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,7 +28,7 @@ public class AuthController {
     @ApiResponse(responseCode = "404", description = "해당 사용자가 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping("/login")
-    public ResponseEntity<UserDto.Response> login(@RequestBody UserDto.Request request) {
+    public ResponseEntity<UserDto.Response> login(@RequestBody @Valid UserDto.LoginRequest request) {
         UserDto.Response response = authService.login(request);
         return ResponseEntity.status(HttpStatus.OK).body(response);
     }

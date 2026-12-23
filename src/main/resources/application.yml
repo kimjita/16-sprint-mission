@@ -21,6 +21,10 @@ logging:
   level:
     root: INFO
 
+# 안쪽 클래스 이름이 같은 DTO(UserDto.Response, MessageDto.Response 등)가 문서에서 섞이지 않게 함
+springdoc:
+  use-fqn: true
+
 discodeit:
   repository:
     type: file #jcf | file

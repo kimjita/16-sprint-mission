@@ -18,7 +18,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -36,9 +35,6 @@ public class BasicReadStatusService implements ReadStatusService {
     @Transactional
     public ReadStatusDto.Response create(ReadStatusDto.Request request) {
         log.debug("읽음 상태 생성 시작: userId={}, channelId={}", request.getUserId(), request.getChannelId());
-        if (request.getUserId() == null || request.getChannelId() == null) {
-            throw new IllegalArgumentException("userId와 channelId는 필수임");
-        }
         User user = userRepository.findById(request.getUserId())
                 .orElseThrow(() -> new UserNotFoundException(Map.of("userId", request.getUserId())));
         Channel channel = channelRepository.findById(request.getChannelId())
@@ -81,15 +77,9 @@ public class BasicReadStatusService implements ReadStatusService {
     @Override
     @Transactional
     public ReadStatusDto.Response update(UUID readStatusId, ReadStatusDto.UpdateReq request) {
-        if (request.getNewLastReadAt() == null) {
-            throw new IllegalArgumentException("요청에 부적절한 인자가 들어옴");
-        }
         ReadStatus readStatus = readStatusRepository.findById(readStatusId)
                 .orElseThrow(() -> new ReadStatusNotFoundException(Map.of("statusId", readStatusId)));
 
-        if (request.getNewLastReadAt().isAfter(Instant.now())) {
-            throw new IllegalArgumentException("최근 읽은 시간이 현재보다 이후일 수 없음");
-        }
         readStatus.update(request.getNewLastReadAt());
         ReadStatus updatedStatus = readStatusRepository.save(readStatus);
         log.debug("읽음 상태 업데이트 완료: readStatusId={}", readStatusId); // 채널을 읽을 때마다 호출되므로 INFO로 남기지 않음

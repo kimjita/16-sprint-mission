@@ -67,10 +67,6 @@ public class BasicUserStatusService implements UserStatusService {
     @Override
     @Transactional
     public UserStatus update(UUID statusId, UserDto.UpdateReq request) {
-        if (request.getNewLastActiveAt() == null) {
-            throw new IllegalArgumentException("최근 활동 시간에 적절치 못한 값이 들어옴");
-        }
-
         UserStatus userStatus = userStatusRepository.findById(statusId)
                 .orElseThrow(() -> new UserStatusNotFoundException(Map.of("statusId", statusId)));
 
@@ -83,10 +79,6 @@ public class BasicUserStatusService implements UserStatusService {
     @Override
     @Transactional
     public UserStatusDto.Response updateByUserId(UUID userId, Instant newLastActiveAt) {
-        if (newLastActiveAt == null) {
-            throw new IllegalArgumentException("최근 활동 시간에 적절치 못한 값이 들어옴");
-        }
-
         if (!userRepository.existsById(userId)) {
             throw new UserNotFoundException(Map.of("userId", userId));
         }

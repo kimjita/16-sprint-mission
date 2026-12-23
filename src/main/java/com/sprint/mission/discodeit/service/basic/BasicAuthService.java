@@ -25,7 +25,7 @@ public class BasicAuthService implements AuthService {
 
     @Override
     @Transactional(readOnly = true)
-    public UserDto.Response login(UserDto.Request request) {
+    public UserDto.Response login(UserDto.LoginRequest request) {
         log.debug("로그인 시작");
         // 아이디 칸에 비밀번호를 잘못 입력할 수 있어 입력값은 로그와 details에 남기지 않음
         User loginUser = userRepository.findByUsername(request.getUsername())

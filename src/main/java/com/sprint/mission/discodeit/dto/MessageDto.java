@@ -1,5 +1,7 @@
 package com.sprint.mission.discodeit.dto;
 
+import jakarta.validation.constraints.NotEmpty;
+import jakarta.validation.constraints.NotNull;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -15,10 +17,20 @@ public class MessageDto {
     @NoArgsConstructor
     @AllArgsConstructor
     @Getter
-    public static class Request {
+    public static class CreateRequest {
+        @NotEmpty
         private String content;
+        @NotNull
         private UUID channelId;
+        @NotNull
         private UUID authorId;
+    }
+
+    @AllArgsConstructor
+    @Getter
+    public static class UpdateRequest {
+        @NotEmpty
+        private String newContent;
     }
 
     @AllArgsConstructor

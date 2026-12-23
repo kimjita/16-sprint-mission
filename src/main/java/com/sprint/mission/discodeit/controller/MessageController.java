@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.media.Encoding;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Slice;
@@ -43,7 +44,7 @@ public class MessageController {
     @ApiResponse(responseCode = "404", description = "해당 채널 또는 작성자가 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<MessageDto.Response> sendMessage(@RequestPart("messageCreateRequest") MessageDto.Request request,
+    public ResponseEntity<MessageDto.Response> sendMessage(@RequestPart("messageCreateRequest") @Valid MessageDto.CreateRequest request,
                                                            @RequestPart(value = "attachments", required = false) List<MultipartFile> files) throws IOException {
         List<BinaryContentDto.Request> attachments = new ArrayList<>();
         if (files != null) {
@@ -61,7 +62,7 @@ public class MessageController {
     @ApiResponse(responseCode = "404", description = "해당 메시지가 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{messageId}")
-    public ResponseEntity<MessageDto.Response> updateMessage(@RequestBody MessageDto.Request request,
+    public ResponseEntity<MessageDto.Response> updateMessage(@RequestBody @Valid MessageDto.UpdateRequest request,
                                                              @PathVariable("messageId") UUID messageId) {
         MessageDto.Response response = messageService.update(messageId, request);
         return ResponseEntity.ok(response);

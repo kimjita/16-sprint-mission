@@ -11,9 +11,9 @@ import java.util.List;
 import java.util.UUID;
 
 public interface MessageService {
-    MessageDto.Response create(MessageDto.Request request, List<BinaryContentDto.Request> attachments);
+    MessageDto.Response create(MessageDto.CreateRequest request, List<BinaryContentDto.Request> attachments);
     Message find(UUID messageId);
-    MessageDto.Response update(UUID messageId, MessageDto.Request request);
+    MessageDto.Response update(UUID messageId, MessageDto.UpdateRequest request);
     Slice<MessageDto.Response> findMessagesByCursor(UUID channelId, Instant cursor, Pageable pageable);
     void delete(UUID messageId);
 }

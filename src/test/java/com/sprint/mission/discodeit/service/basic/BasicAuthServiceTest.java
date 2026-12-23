@@ -52,7 +52,7 @@ class BasicAuthServiceTest {
                         e -> assertThat(e.getDetails()).isEmpty());
     }
 
-    private UserDto.Request request(String username, String password) {
-        return new UserDto.Request(username, null, password);
+    private UserDto.LoginRequest request(String username, String password) {
+        return new UserDto.LoginRequest(username, password);
     }
 }

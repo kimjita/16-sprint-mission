@@ -30,7 +30,7 @@ public class BasicUserService implements UserService {
 
     @Override
     @Transactional
-    public UserDto.Response create(UserDto.Request request, BinaryContentDto.Request profile) {
+    public UserDto.Response create(UserDto.CreateRequest request, BinaryContentDto.Request profile) {
         log.debug("유저 생성 시작: username={}", request.getUsername());
         if (userRepository.existsByUsernameOrEmail(request.getUsername(), request.getEmail())) {
             throw new UserAlreadyExistsException(Map.of("username", request.getUsername(),
@@ -67,19 +67,19 @@ public class BasicUserService implements UserService {
 
     @Override
     @Transactional
-    public UserDto.Response update(UUID id, BinaryContentDto.Request profile, UserDto.Request request) {
-        log.debug("유저 업데이트 시작: username={}, userId={}", request.getUsername(), id);
+    public UserDto.Response update(UUID id, BinaryContentDto.Request profile, UserDto.UpdateRequest request) {
+        log.debug("유저 업데이트 시작: username={}, userId={}", request.getNewUsername(), id);
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new UserNotFoundException(Map.of("userId", id)));
 
-        if (request.getUsername() != null && userRepository.existsByUsernameAndIdNot(request.getUsername(), id)) {
+        if (request.getNewUsername() != null && userRepository.existsByUsernameAndIdNot(request.getNewUsername(), id)) {
             throw new UserAlreadyExistsException(Map.of("userId", id, "duplicateField", "username"));
         }
-        if (request.getEmail() != null && userRepository.existsByEmailAndIdNot(request.getEmail(), id)) {
+        if (request.getNewEmail() != null && userRepository.existsByEmailAndIdNot(request.getNewEmail(), id)) {
             throw new UserAlreadyExistsException(Map.of("userId", id, "duplicateField", "email"));
         }
 
-        user.update(request.getUsername(), request.getEmail(), request.getPassword());
+        user.update(request.getNewUsername(), request.getNewEmail(), request.getNewPassword());
         if (profile != null) {
             user.setProfile(saveProfile(profile));
         }

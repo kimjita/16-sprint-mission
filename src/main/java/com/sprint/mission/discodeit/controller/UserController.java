@@ -12,6 +12,7 @@ import io.swagger.v3.oas.annotations.media.Encoding;
 import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -39,7 +40,7 @@ public class UserController {
     @ApiResponse(responseCode = "400", description = "유저명 또는 이메일 중복",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<UserDto.Response> postUser(@RequestPart("userCreateRequest") UserDto.Request request,
+    public ResponseEntity<UserDto.Response> postUser(@RequestPart("userCreateRequest") @Valid UserDto.CreateRequest request,
                                                  @RequestPart(value = "profile", required = false) MultipartFile profile) throws IOException {
 
         UserDto.Response response = userService.create(request, getProfile(profile));
@@ -62,7 +63,7 @@ public class UserController {
     @ApiResponse(responseCode = "404", description = "해당 사용자가 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping(value = "/{userId}", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<UserDto.Response> updateUser(@RequestPart("userUpdateRequest") UserDto.Request request,
+    public ResponseEntity<UserDto.Response> updateUser(@RequestPart("userUpdateRequest") @Valid UserDto.UpdateRequest request,
                                                            @RequestPart(value = "profile", required = false) MultipartFile profile,
                                                            @PathVariable UUID userId) throws IOException {
         UserDto.Response response = userService.update(userId, getProfile(profile), request);
@@ -76,7 +77,7 @@ public class UserController {
     @ApiResponse(responseCode = "404", description = "해당 사용자 또는 접속 상태가 존재하지 않음",
             content = @Content(schema = @Schema(implementation = ErrorResponse.class)))
     @PatchMapping("/{userId}/userStatus")
-    public ResponseEntity<UserStatusDto.Response> updateUserOnlineStatus(@RequestBody UserDto.UpdateReq request,
+    public ResponseEntity<UserStatusDto.Response> updateUserOnlineStatus(@RequestBody @Valid UserDto.UpdateReq request,
                                                                @PathVariable UUID userId) {
         UserStatusDto.Response response = userStatusService.updateByUserId(userId, request.getNewLastActiveAt());
         return ResponseEntity.ok(response);
