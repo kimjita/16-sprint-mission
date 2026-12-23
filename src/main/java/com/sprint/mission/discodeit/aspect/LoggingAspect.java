@@ -12,7 +12,7 @@ import lombok.extern.slf4j.Slf4j;
 @Component
 public class LoggingAspect {
 
-    @Around("execution(public * com.sprint.mission.discodeit.service..*.*(..))")
+    @Around("execution(public * com.sprint.mission.discodeit.controller..*.*(..))")
     public Object logExecution(ProceedingJoinPoint joinPoint) throws Throwable {
         String method = joinPoint.getSignature().toShortString();
         long start = System.nanoTime();

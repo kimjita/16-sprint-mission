@@ -6,6 +6,8 @@ import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentNotFoun
 import com.sprint.mission.discodeit.exception.binarycontent.BinaryContentStorageException;
 
 import jakarta.annotation.PostConstruct;
+import lombok.extern.slf4j.Slf4j;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.core.io.InputStreamResource;
@@ -28,6 +30,7 @@ import java.util.UUID;
 
 @Component
 @ConditionalOnProperty(name = "discodeit.storage.type", havingValue = "local")
+@Slf4j
 public class LocalBinaryContentStorage implements BinaryContentStorage {
     private final Path root;
 
@@ -46,6 +49,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
     @Override
     public UUID put(UUID binaryContentId, byte[] bytes) {
+        log.debug("파일 저장 시작: contentId={}", binaryContentId);
         Path path = resolvePath(binaryContentId);
         if (Files.exists(path)) {
             throw new BinaryContentAlreadyExistsException(Map.of("contentId", binaryContentId));
@@ -55,17 +59,21 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         } catch (IOException e) {
             throw new BinaryContentStorageException(Map.of("contentId", binaryContentId), e);
         }
+        log.info("파일 저장 완료: contentId={}", binaryContentId);
         return binaryContentId;
     }
 
     @Override
     public InputStream get(UUID binaryContentId) {
+        log.debug("파일 조회 시작: contentId={}", binaryContentId);
         Path path = resolvePath(binaryContentId);
         if (Files.notExists(path)) {
             throw new BinaryContentNotFoundException(Map.of("contentId", binaryContentId));
         }
         try {
-            return Files.newInputStream(path);
+            InputStream inputStream = Files.newInputStream(path);
+            log.info("파일 조회 완료: contentId={}", binaryContentId);
+            return inputStream;
         } catch (IOException e) {
             throw new BinaryContentStorageException(Map.of("contentId", binaryContentId), e);
         }
@@ -73,6 +81,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
 
     @Override
     public ResponseEntity<Resource> download(BinaryContentDto.Response binaryContent) {
+        log.debug("파일 다운로드 시작: contentId={}", binaryContent.getId());
         InputStreamResource resource = new InputStreamResource(get(binaryContent.getId()));
 
         ResponseEntity.BodyBuilder response = ResponseEntity.ok()
@@ -84,6 +93,7 @@ public class LocalBinaryContentStorage implements BinaryContentStorage {
         if (binaryContent.getSize() != null) {
             response.contentLength(binaryContent.getSize());
         }
+        log.info("파일 다운로드 완료: contentId={}", binaryContent.getId());
         return response.body(resource);
     }
 
