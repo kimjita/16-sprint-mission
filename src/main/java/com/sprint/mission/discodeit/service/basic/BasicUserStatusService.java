@@ -4,6 +4,9 @@ import com.sprint.mission.discodeit.dto.UserDto;
 import com.sprint.mission.discodeit.dto.UserStatusDto;
 import com.sprint.mission.discodeit.entity.User;
 import com.sprint.mission.discodeit.entity.UserStatus;
+import com.sprint.mission.discodeit.exception.user.UserNotFoundException;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusAlreadyExistsException;
+import com.sprint.mission.discodeit.exception.userstatus.UserStatusNotFoundException;
 import com.sprint.mission.discodeit.mapper.UserStatusMapper;
 import com.sprint.mission.discodeit.repository.UserRepository;
 import com.sprint.mission.discodeit.repository.UserStatusRepository;
@@ -15,7 +18,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.NoSuchElementException;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -31,10 +34,10 @@ public class BasicUserStatusService implements UserStatusService {
     public UserStatus create(UserStatusDto.Request request) {
         log.debug("유저 상태 생성 시작: userId={}", request.getUserId());
         User user = userRepository.findById(request.getUserId())
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 유저는 존재하지 않음"));
+                .orElseThrow(() -> new UserNotFoundException(Map.of("userId", request.getUserId())));
 
         if (userStatusRepository.findByUserId(request.getUserId()).isPresent()) {
-            throw new IllegalStateException("해당 id의 user status는 이미 존재함");
+            throw new UserStatusAlreadyExistsException(Map.of("userId", request.getUserId()));
         }
 
         UserStatus newStatus = new UserStatus();
@@ -48,7 +51,7 @@ public class BasicUserStatusService implements UserStatusService {
     @Transactional(readOnly = true)
     public UserStatus find(UUID statusId) {
         UserStatus userStatus = userStatusRepository.findById(statusId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 user status는 존재하지 않음"));
+                .orElseThrow(() -> new UserStatusNotFoundException(Map.of("statusId", statusId)));
         log.debug("유저 상태 조회 완료: userStatusId={}", statusId);
         return userStatus;
     }
@@ -69,7 +72,7 @@ public class BasicUserStatusService implements UserStatusService {
         }
 
         UserStatus userStatus = userStatusRepository.findById(statusId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 user status는 존재하지 않음"));
+                .orElseThrow(() -> new UserStatusNotFoundException(Map.of("statusId", statusId)));
 
         userStatus.update(request.getNewLastActiveAt());
         UserStatus updatedStatus = userStatusRepository.save(userStatus);
@@ -85,11 +88,11 @@ public class BasicUserStatusService implements UserStatusService {
         }
 
         if (!userRepository.existsById(userId)) {
-            throw new NoSuchElementException("해당 id의 유저는 존재하지 않음");
+            throw new UserNotFoundException(Map.of("userId", userId));
         }
 
         UserStatus userStatus = userStatusRepository.findByUserId(userId)
-                .orElseThrow(() -> new NoSuchElementException("해당 유저의 user status는 존재하지 않음"));
+                .orElseThrow(() -> new UserStatusNotFoundException(Map.of("userId", userId)));
 
         userStatus.update(newLastActiveAt);
         UserStatus updatedStatus = userStatusRepository.save(userStatus);
@@ -102,7 +105,7 @@ public class BasicUserStatusService implements UserStatusService {
     public void delete(UUID statusId) {
         log.debug("유저 상태 삭제 시작: userStatusId={}", statusId);
         UserStatus userStatus = userStatusRepository.findById(statusId)
-                .orElseThrow(() -> new NoSuchElementException("해당 id의 user status는 존재하지 않음"));
+                .orElseThrow(() -> new UserStatusNotFoundException(Map.of("statusId", statusId)));
         userStatusRepository.delete(userStatus);
         log.info("유저 상태 삭제 완료: userStatusId={}", statusId);
     }

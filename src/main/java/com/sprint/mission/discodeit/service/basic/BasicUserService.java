@@ -33,7 +33,8 @@ public class BasicUserService implements UserService {
     public UserDto.Response create(UserDto.Request request, BinaryContentDto.Request profile) {
         log.debug("유저 생성 시작: username={}", request.getUsername());
         if (userRepository.existsByUsernameOrEmail(request.getUsername(), request.getEmail())) {
-            throw new UserAlreadyExistsException(Collections.singletonMap("username", request.getUsername()));
+            throw new UserAlreadyExistsException(Map.of("username", request.getUsername(),
+                    "email", request.getEmail()));
         }
         User newUser = userMapper.toEntity(request);
         if (profile != null) {
