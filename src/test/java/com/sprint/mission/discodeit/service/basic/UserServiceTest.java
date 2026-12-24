@@ -17,17 +17,34 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import java.util.Optional;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 public class UserServiceTest {
+
+    private final UUID userId = UUID.randomUUID();
+    private final UserDto.CreateRequest createRequest =
+            new UserDto.CreateRequest("김지태", "old@example.com", "oldPassword1!");
+    private final UserDto.UpdateRequest updateRequest =
+            new UserDto.UpdateRequest("유지태", "new@example.com", "newPassword1!");
+    private final BinaryContentDto.Request profileRequest =
+            new BinaryContentDto.Request("photo.jpg", "image/jpeg", new byte[]{1, 2, 3}, 3L);
+    private final UserDto.Response response =
+            new UserDto.Response(userId, "김지태", "old@example.com", null, true);
 
     @Mock
     private UserRepository userRepository;
@@ -45,128 +62,191 @@ public class UserServiceTest {
     private BasicUserService userService;
 
     @Test
-    @DisplayName("유저명이나 이메일이 중복되지 않은 경우 가입 후 ID를 발급받는다.")
-    void create_user_success_test() {
+    @DisplayName("유저명과 이메일이 중복되지 않을 경우 가입 성공")
+    void create_success_test() {
         // given
-        UserDto.CreateRequest request = new UserDto.CreateRequest("김지태",
-                "ndrvd2001@example.com", "650808lee!");
-        BinaryContentDto.Request contentRequest = new BinaryContentDto.Request("photo.jpg",
-                "image/jpg", null, 10L);
-
+        User newUser = new User();
         User savedUser = new User();
-        savedUser.setId(UUID.randomUUID());
-        savedUser.setUsername("김지태");
-        savedUser.setEmail("ndrvd2001@example.com");
-        savedUser.setPassword("650808lee!");
-        BinaryContentDto.Response profile = new BinaryContentDto.Response(UUID.randomUUID(), "photo.jpg",
-                10L, "image/jpg");
-        UserDto.Response response = new UserDto.Response(savedUser.getId(), "김지태",
-                "ndrvd2001@example.com", profile, true);
-        when(userRepository.existsByUsernameOrEmail(request.getUsername(), request.getEmail())).thenReturn(false);
-        when(userRepository.save(any(User.class))).thenReturn(savedUser);
-        when(binaryContentRepository.save(any(BinaryContent.class)))
-                .thenReturn(new BinaryContent("photo.jpg", 10L, "image/jpg"));
-        when(mapper.toEntity(request)).thenReturn(new User());
+        BinaryContent savedProfile = givenSavedProfile();
+        when(userRepository.existsByUsernameOrEmail(createRequest.getUsername(), createRequest.getEmail()))
+                .thenReturn(false);
+        when(mapper.toEntity(createRequest)).thenReturn(newUser);
+        when(userRepository.save(newUser)).thenReturn(savedUser);
         when(mapper.toDto(savedUser)).thenReturn(response);
-        // when
-        UserDto.Response result = userService.create(request, contentRequest);
-
-        // then
-        assertEquals(savedUser.getId(), result.getId());
-        assertEquals("김지태", result.getUsername());
-        assertEquals("ndrvd2001@example.com", result.getEmail());
-        assertEquals(true, result.getOnline());
-    }
-
-    @Test
-    @DisplayName("유저명이나 이메일이 중복되는 경우 예외가 발생한다.")
-    void create_user_fail_test() {
-        // given
-        UserDto.CreateRequest request = new UserDto.CreateRequest("김지태",
-                "ndrvd2001@example.com", "650808lee!");
-        BinaryContentDto.Request contentRequest = new BinaryContentDto.Request("photo.jpg",
-                "image/jpg", null, 10L);
-
-        when(userRepository.existsByUsernameOrEmail(request.getUsername(), request.getEmail())).thenReturn(true);
-        // when, then
-        assertThrows(UserAlreadyExistsException.class, () -> userService.create(request, contentRequest));
-    }
-
-    @Test
-    @DisplayName("유저명이나 이메일이 중복되지 않는 경우 정보 갱신이 성공한다.")
-    void update_user_success_test() {
-        // given
-        UUID id = UUID.randomUUID();
-        BinaryContentDto.Request contentRequest = new BinaryContentDto.Request("photo.jpg",
-                "image/jpg", null, 10L);
-        UserDto.UpdateRequest request = new UserDto.UpdateRequest("유지태", "ndrvd2003@example.com", "qwer1234");
-        User updated = new User();
-        updated.setId(id);
-        updated.setUsername("유지태");
-        updated.setEmail("ndrvd2003@example.com");
-        updated.setPassword("qwer1234");
-        UserDto.Response response = new UserDto.Response(id, "유지태", "ndrvd2003@example.com", null, true);
-        when(userRepository.findById(id)).thenReturn(Optional.of(new User()));
-        when(userRepository.existsByUsernameAndIdNot(request.getNewUsername(), id)).thenReturn(false);
-        when(userRepository.existsByEmailAndIdNot(request.getNewEmail(), id)).thenReturn(false);
-        when(binaryContentRepository.save(any(BinaryContent.class)))
-                .thenReturn(new BinaryContent("photo.jpg", 10L, "image/jpg"));
-        when(userRepository.save(any(User.class))).thenReturn(updated);
-        when(mapper.toDto(updated)).thenReturn(response);
 
         // when
-        UserDto.Response result = userService.update(id, contentRequest, request);
+        UserDto.Response result = userService.create(createRequest, profileRequest);
 
         // then
-        assertEquals(id, result.getId());
-        assertEquals("유지태", result.getUsername());
-        assertEquals("ndrvd2003@example.com", result.getEmail());
-        assertEquals(true, result.getOnline());
+        assertSame(response, result);
+        assertNotNull(newUser.getUserStatus());
+        assertSame(savedProfile, newUser.getProfile());
+        verify(storage).put(savedProfile.getId(), profileRequest.getBytes());
     }
 
     @Test
-    @DisplayName("해당 id의 유저가 존재하지 않는 경우 예외 발생")
-    void update_user_fail_test1() {
+    @DisplayName("프로필이 없을 경우 프로필을 저장하지 않고 가입 성공")
+    void create_without_profile_success_test() {
         // given
-        UUID id = UUID.randomUUID();
-        BinaryContentDto.Request contentRequest = new BinaryContentDto.Request("photo.jpg",
-                "image/jpg", null, 10L);
-        UserDto.UpdateRequest request = new UserDto.UpdateRequest("유지태", "ndrvd2003@example.com", "qwer1234");
-        when(userRepository.findById(id)).thenReturn(Optional.empty());
+        User newUser = new User();
+        when(userRepository.existsByUsernameOrEmail(createRequest.getUsername(), createRequest.getEmail()))
+                .thenReturn(false);
+        when(mapper.toEntity(createRequest)).thenReturn(newUser);
+        when(userRepository.save(newUser)).thenReturn(newUser);
+        when(mapper.toDto(newUser)).thenReturn(response);
 
-        // when, then
-        assertThrows(UserNotFoundException.class, () -> userService.update(id, contentRequest, request));
+        // when
+        UserDto.Response result = userService.create(createRequest, null);
+
+        // then
+        assertSame(response, result);
+        assertNull(newUser.getProfile());
+        verifyNoInteractions(binaryContentRepository, storage);
     }
 
     @Test
-    @DisplayName("중복되는 유저명을 가진 사용자가 존재할 경우 예외 발생")
-    void update_user_fail_test2() {
+    @DisplayName("유저명이나 이메일이 중복될 경우 가입 실패")
+    void create_duplicate_fail_test() {
         // given
-        UUID id = UUID.randomUUID();
-        BinaryContentDto.Request contentRequest = new BinaryContentDto.Request("photo.jpg",
-                "image/jpg", null, 10L);
-        UserDto.UpdateRequest request = new UserDto.UpdateRequest("유지태", "ndrvd2003@example.com", "qwer1234");
-        when(userRepository.findById(id)).thenReturn(Optional.of(new User()));
-        when(userRepository.existsByUsernameAndIdNot(request.getNewUsername(), id)).thenReturn(true);
+        when(userRepository.existsByUsernameOrEmail(createRequest.getUsername(), createRequest.getEmail()))
+                .thenReturn(true);
 
         // when, then
-        assertThrows(UserAlreadyExistsException.class, () -> userService.update(id, contentRequest, request));
+        assertThrows(UserAlreadyExistsException.class, () -> userService.create(createRequest, profileRequest));
+        verify(userRepository, never()).save(any());
+        verifyNoInteractions(binaryContentRepository, storage);
     }
 
     @Test
-    @DisplayName("중복되는 이메일을 가진 사용자가 존재할 경우 예외 발생")
-    void update_user_fail_test3() {
+    @DisplayName("유저명과 이메일이 중복되지 않을 경우 갱신 성공")
+    void update_success_test() {
         // given
-        UUID id = UUID.randomUUID();
-        BinaryContentDto.Request contentRequest = new BinaryContentDto.Request("photo.jpg",
-                "image/jpg", null, 10L);
-        UserDto.UpdateRequest request = new UserDto.UpdateRequest("유지태", "ndrvd2003@example.com", "qwer1234");
-        when(userRepository.findById(id)).thenReturn(Optional.of(new User()));
-        when(userRepository.existsByUsernameAndIdNot(request.getNewUsername(), id)).thenReturn(false);
-        when(userRepository.existsByEmailAndIdNot(request.getNewEmail(), id)).thenReturn(true);
+        User user = givenExistingUser();
+        User updatedUser = new User();
+        BinaryContent savedProfile = givenSavedProfile();
+        when(userRepository.existsByUsernameAndIdNot(updateRequest.getNewUsername(), userId)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot(updateRequest.getNewEmail(), userId)).thenReturn(false);
+        when(userRepository.save(user)).thenReturn(updatedUser);
+        when(mapper.toDto(updatedUser)).thenReturn(response);
+
+        // when
+        UserDto.Response result = userService.update(userId, profileRequest, updateRequest);
+
+        // then
+        assertSame(response, result);
+        assertEquals("유지태", user.getUsername());
+        assertEquals("new@example.com", user.getEmail());
+        assertEquals("newPassword1!", user.getPassword());
+        assertSame(savedProfile, user.getProfile());
+        verify(storage).put(savedProfile.getId(), profileRequest.getBytes());
+    }
+
+    @Test
+    @DisplayName("새 프로필이 없을 경우 기존 프로필을 유지하고 갱신 성공")
+    void update_without_profile_success_test() {
+        // given
+        User user = givenExistingUser();
+        BinaryContent oldProfile = new BinaryContent("old.jpg", 1L, "image/jpeg");
+        user.setProfile(oldProfile);
+        when(userRepository.existsByUsernameAndIdNot(updateRequest.getNewUsername(), userId)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot(updateRequest.getNewEmail(), userId)).thenReturn(false);
+        when(userRepository.save(user)).thenReturn(user);
+        when(mapper.toDto(user)).thenReturn(response);
+
+        // when
+        UserDto.Response result = userService.update(userId, null, updateRequest);
+
+        // then
+        assertSame(response, result);
+        assertSame(oldProfile, user.getProfile());
+        verifyNoInteractions(binaryContentRepository, storage);
+    }
+
+    @Test
+    @DisplayName("해당 id의 유저가 존재하지 않을 경우 갱신 실패")
+    void update_user_not_found_fail_test() {
+        // given
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
         // when, then
-        assertThrows(UserAlreadyExistsException.class, () -> userService.update(id, contentRequest, request));
+        assertThrows(UserNotFoundException.class,
+                () -> userService.update(userId, profileRequest, updateRequest));
+        verify(userRepository, never()).save(any());
+    }
 
+    @Test
+    @DisplayName("다른 유저와 유저명이 중복될 경우 갱신 실패")
+    void update_duplicate_username_fail_test() {
+        // given
+        User user = givenExistingUser();
+        when(userRepository.existsByUsernameAndIdNot(updateRequest.getNewUsername(), userId)).thenReturn(true);
+
+        // when
+        UserAlreadyExistsException exception = assertThrows(UserAlreadyExistsException.class,
+                () -> userService.update(userId, profileRequest, updateRequest));
+
+        // then
+        assertEquals("username", exception.getDetails().get("duplicateField"));
+        assertEquals("김지태", user.getUsername());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("다른 유저와 이메일이 중복될 경우 갱신 실패")
+    void update_duplicate_email_fail_test() {
+        // given
+        User user = givenExistingUser();
+        when(userRepository.existsByUsernameAndIdNot(updateRequest.getNewUsername(), userId)).thenReturn(false);
+        when(userRepository.existsByEmailAndIdNot(updateRequest.getNewEmail(), userId)).thenReturn(true);
+
+        // when
+        UserAlreadyExistsException exception = assertThrows(UserAlreadyExistsException.class,
+                () -> userService.update(userId, profileRequest, updateRequest));
+
+        // then
+        assertEquals("email", exception.getDetails().get("duplicateField"));
+        assertEquals("old@example.com", user.getEmail());
+        verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("해당 id의 유저가 존재할 경우 삭제 성공")
+    void delete_success_test() {
+        // given
+        givenExistingUser();
+
+        // when
+        userService.delete(userId);
+
+        // then
+        verify(userRepository).deleteById(userId);
+    }
+
+    @Test
+    @DisplayName("해당 id의 유저가 존재하지 않을 경우 삭제 실패")
+    void delete_user_not_found_fail_test() {
+        // given
+        when(userRepository.findById(userId)).thenReturn(Optional.empty());
+
+        // when, then
+        assertThrows(UserNotFoundException.class, () -> userService.delete(userId));
+        verify(userRepository, never()).deleteById(any());
+    }
+
+    private User givenExistingUser() {
+        User user = new User();
+        user.setUsername("김지태");
+        user.setEmail("old@example.com");
+        user.setPassword("oldPassword1!");
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        return user;
+    }
+
+    // ID는 DB가 발급하는 값이라 테스트에서는 필드에 직접 넣는다
+    private BinaryContent givenSavedProfile() {
+        BinaryContent savedProfile = new BinaryContent("photo.jpg", 3L, "image/jpeg");
+        ReflectionTestUtils.setField(savedProfile, "id", UUID.randomUUID());
+        when(binaryContentRepository.save(any(BinaryContent.class))).thenReturn(savedProfile);
+        return savedProfile;
     }
 }
